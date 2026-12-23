@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Live web UI deployed on Cloudflare Workers: **https://ltcgen.sb-consult.workers.dev** (static Svelte 5 build behind the rate-limiting Worker gate; verified end to end including a browser-generated, downloaded and decoded clip and live 429 responses).
 - `apps/web`: Svelte 5 + Vite web UI for generating LTC WAV files in the browser:
   - Single masked timecode input (`HH:MM:SS:FF`, `;` toggles drop frame) with live validation, dropped-frame detection and normalisation on blur; used for start, duration timecode and end timecode.
   - Drop-frame checkbox shown only for 29.97 / 59.94 fps; turns off with a notice when leaving those rates; custom rational frame rate controls (1–60 fps).

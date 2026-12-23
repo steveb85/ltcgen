@@ -178,3 +178,10 @@ on the publish step.
   alerts and CodeQL default setup.
 - Switch the repository from private to public when ready; the Workers Builds
   connection and npm trusted publisher continue to work.
+
+## Connected production deployment (current)
+
+- Production URL: **https://ltcgen.sb-consult.workers.dev** (Worker `ltcgen`, Cloudflare account `Steve.bartlett@mac.com's Account`, workers.dev subdomain `sb-consult`).
+- Verified live: `index.html` references the same hashed assets as the local build (`index-CnHe-pSj.js`, `index-ClVCqrjh.css`); responses carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`; SPA fallback serves `index.html`; `favicon.svg` and `robots.txt` are served from the bundle; a headless Chrome run generated, downloaded and verified a 59.94 DF clip with SMPTE date user bits (file re-decoded independently by `scripts/interop-decode.mjs`).
+- Rate limiter verified live: sustained sequential requests to `robots.txt` were blocked with **429**, `Retry-After: 60`, `Cache-Control: no-store` and the plain-text body from `tooManyRequests()` after ~237 requests in ~10 s (the native Workers Rate Limiting binding is intentionally approximate and distributed, so bursts can exceed the nominal 120/min before counters converge; normal page loads are ~6 asset requests).
+- The Workers Rate Limiting binding was confirmed in the deployed version (`env.RATE_LIMITER (120 requests/60s) Rate Limit`, `env.ASSETS`).

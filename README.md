@@ -7,7 +7,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](https://github.com/steveb85/ltcgen/actions/workflows/ci.yml)
 
-**Live demo (web UI):** https://ltcgen.&lt;subdomain&gt;.workers.dev — runs entirely in your browser; nothing is uploaded. *(Replace `&lt;subdomain&gt;` once Workers Builds is connected — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).)*
+**Live demo (web UI):** https://ltcgen.sb-consult.workers.dev — runs entirely in your browser; nothing is uploaded.
 
 ```sh
 npx ltcgen                                  # 10 s at 25 fps / 48 kHz / 16-bit, from 01:00:00:00
@@ -260,7 +260,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [docs/INTEROP.md](docs
 
 ## Deployment
 
-- **Web UI / Worker**: connect the GitHub repository to Cloudflare Workers Builds (`main` → production, other branches → preview builds with PR comments). The build command `npm run build` builds both the `ltcgen` package and `apps/web` into `apps/web/dist`; no manual `wrangler deploy` is required. Step-by-step instructions and the rate-limiter configuration are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `npx wrangler deploy --dry-run` has been verified locally (reads 9 assets from `apps/web/dist`, binds `RATE_LIMITER` 120 requests/60 s and `ASSETS`).
+- **Web UI / Worker**: live at **https://ltcgen.sb-consult.workers.dev**, served by a Cloudflare Worker (`worker/index.ts`) that fronts static assets built from `apps/web/dist` with a per-client rate limit and security headers. Connect the GitHub repository to Cloudflare Workers Builds (`main` → production, other branches → preview builds with PR comments); the build command `npm run build` builds both the `ltcgen` package and `apps/web`. Step-by-step instructions and the rate-limiter configuration are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **npm**: push a `v*` tag; GitHub Actions publishes `ltcgen` with provenance via npm trusted publishing (OIDC). No long-lived npm token is stored.
 
 ---

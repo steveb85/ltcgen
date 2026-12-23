@@ -19,7 +19,7 @@
     "url": "git+https://github.com/steveb85/ltcgen.git",
     "directory": "packages/ltcgen"
   },
-  "homepage": "https://github.com/steveb85/ltcgen#readme",
+  "homepage": "https://ltcgen.sb-consult.workers.dev",
   "bugs": {
     "url": "https://github.com/steveb85/ltcgen/issues"
   },

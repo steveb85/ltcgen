@@ -39,8 +39,9 @@ Options: `fps`, `dropFrame`, `start`, `durationSeconds` | `durationFrames` |
 [full documentation](https://github.com/steveb85/ltcgen#readme) and
 [technical specification](https://github.com/steveb85/ltcgen/blob/main/docs/SPEC.md).
 
-CLI: `npx ltcgen --help`. Web UI: see the live demo link in the
-[repository README](https://github.com/steveb85/ltcgen#readme).
+CLI: `npx ltcgen --help`. Web UI: **https://ltcgen.sb-consult.workers.dev**
+(runs entirely in your browser; see the
+[repository README](https://github.com/steveb85/ltcgen#readme)).
 
 ## License
 
