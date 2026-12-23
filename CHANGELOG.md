@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Planned
+
+- `apps/web`: Svelte 5 + Vite web UI (single validated timecode input,
+  client-side generation in a Web Worker, URL-hash shareable settings, decoded
+  readout and waveform preview) deployed through Workers Builds.
+- Workers Builds connection for branch-based production/preview deployments and
+  final live-demo URL in the README.
+
+## [0.1.1] - 2026-12-23
+
+### Fixed
+
+- Normalized the `bin` path to `dist/cli.js` so npm keeps the `ltcgen`
+  executable in the published package (`0.1.0` went out with the bin entry
+  auto-removed by npm and without provenance; `0.1.1` is the first release
+  published through npm trusted publishing with a provenance attestation).
+
+## [0.1.0] - 2026-12-23
+
 ### Added
 
 - `ltcgen` core package (zero runtime dependencies, ESM, Node.js >= 22 and browsers):
@@ -42,12 +61,6 @@ All notable changes to this project are documented here. The format follows
   branch/preview setup), `docs/INTEROP.md`, contributing, code of conduct,
   security policy, third-party notices.
 
-### Planned
-
-- `apps/web`: Svelte 5 + Vite web UI (single validated timecode input,
-  client-side generation in a Web Worker, URL-hash shareable settings, decoded
-  readout and waveform preview) deployed through Workers Builds.
-- Workers Builds connection for branch-based production/preview deployments and
-  final live-demo URL in the README.
-
-[Unreleased]: https://github.com/steveb85/ltcgen/commits/main
+[Unreleased]: https://github.com/steveb85/ltcgen/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/steveb85/ltcgen/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/steveb85/ltcgen/releases/tag/v0.1.0
