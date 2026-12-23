@@ -36,7 +36,7 @@
     }
   },
   "bin": {
-    "ltcgen": "./dist/cli.js"
+    "ltcgen": "dist/cli.js"
   },
   "files": [
     "dist",
