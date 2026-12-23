@@ -1,0 +1,55 @@
+{
+  "name": "ltcgen",
+  "version": "0.1.0",
+  "description": "Generate SMPTE Linear Timecode (LTC) audio and WAV files. Pure TypeScript, zero dependencies, runs in Node and the browser.",
+  "keywords": [
+    "ltc",
+    "timecode",
+    "smpte",
+    "linear-timecode",
+    "wav",
+    "biphase",
+    "drop-frame",
+    "broadcast"
+  ],
+  "license": "MIT",
+  "author": "Stephen Bartlett",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/steveb85/ltcgen.git",
+    "directory": "packages/ltcgen"
+  },
+  "homepage": "https://github.com/steveb85/ltcgen#readme",
+  "bugs": {
+    "url": "https://github.com/steveb85/ltcgen/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "ltcgen": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/postbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

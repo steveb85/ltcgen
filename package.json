@@ -1,0 +1,32 @@
+{
+  "name": "ltcgen-monorepo",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Stephen Bartlett",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/steveb85/ltcgen.git"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w ltcgen",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck -w ltcgen",
+    "licenses:check": "node scripts/check-licenses.mjs",
+    "interop": "bash scripts/interop.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
