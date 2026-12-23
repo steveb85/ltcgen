@@ -1,0 +1,31 @@
+name: Publish
+
+# Publishes the `ltcgen` package to npm when a version tag is pushed.
+# Uses npm trusted publishing (OIDC) with provenance; no NPM_TOKEN secret is
+# required once the trusted publisher is configured on npmjs.com (see
+# docs/DEPLOYMENT.md).
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Publish to npm with provenance
+        run: npm publish --workspace ltcgen --provenance --access public

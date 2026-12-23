@@ -1,0 +1,47 @@
+name: Bug report
+description: Something is wrong with generated audio, the CLI, or the library
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include enough detail for us to reproduce the problem.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+      placeholder: |
+        I generated a 29.97 DF clip starting at 01:00:00;00 and ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / options used
+      description: CLI command, API call, or the web UI settings (the URL hash is ideal).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ltcgen version
+      placeholder: 0.1.0 (`npx ltcgen --version`)
+    validations:
+      required: true
+  - type: input
+    id: decoder
+    attributes:
+      label: Decoder / playback software or hardware
+      description: e.g. ltcdump 0.7.0, DaVinci Resolve 19, QLab 5, Tentacle Sync, Sound Devices MixPre
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: macOS 15 / Node 24 / Chrome 140, or the deployed web URL
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Logs, decoded output, screenshots, or a short WAV clip if helpful.

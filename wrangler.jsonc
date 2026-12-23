@@ -1,10 +1,25 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "ltcgen",
   "compatibility_date": "2026-12-23",
+  "main": "worker/index.ts",
+  "upload_source_maps": true,
   "assets": {
     "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
     "not_found_handling": "single-page-application"
   },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ],
   "workers_dev": true,
   "preview_urls": true
 }

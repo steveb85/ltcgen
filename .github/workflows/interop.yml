@@ -1,0 +1,40 @@
+name: Interop
+
+# Differential tests against x42/ltc-tools (an external GPL-2.0 test oracle
+# installed from the OS package repository; it is never bundled or linked).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/ltcgen/src/**'
+      - 'scripts/interop*'
+      - 'packages/ltcgen/package.json'
+      - 'package-lock.json'
+  pull_request:
+    paths:
+      - 'packages/ltcgen/src/**'
+      - 'scripts/interop*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  interop:
+    runs-on: ubuntu-latest
+    # Interop is advisory: a failure should be visible but not block merges.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install ltc-tools (test oracle)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ltc-tools
+          ltcdump --help >/dev/null 2>&1 || true
+      - run: npm ci
+      - run: npm run build
+      - run: npm run interop

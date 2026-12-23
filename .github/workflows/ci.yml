@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run licenses:check
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Smoke-test the built CLI
+        run: |
+          node packages/ltcgen/dist/cli.js --version
+          node packages/ltcgen/dist/cli.js -f 29.97 --df --start '01:00:00;00' --frames 3 --verify --quiet -o /tmp/smoke.wav
+          test -s /tmp/smoke.wav
+      - name: Upload coverage
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
