@@ -18,8 +18,8 @@ from a laptop.
   `ASSETS` + `RATE_LIMITER`, `run_worker_first: true`, `workers_dev: true`,
   `preview_urls: true`.
 - `worker/index.ts` — rate limiter + security headers, then `env.ASSETS.fetch`.
-- `apps/web/` — Svelte 5 + Vite app; `npm run build` at the root builds the
-  `ltcgen` package and the web app into `apps/web/dist`.
+- `apps/web/` — Svelte 5 + Vite app (static, client-side generation in a Web Worker). `npm run build` at the root builds the `ltcgen` package and then the web app into `apps/web/dist` (9 files: HTML, CSS, main JS, worker JS, source maps, favicon, robots.txt).
+- Svelte (`svelte`) is the only bundled runtime dependency of the web app and is MIT licensed; `scripts/check-licenses.mjs` verifies it from the lockfile along with every workspace's production dependencies.
 - `package-lock.json` — committed so Workers Builds runs `npm ci`.
 - `.nvmrc` — Node 24 (Workers Builds respects it; `NODE_VERSION=24` as a build
   variable is a belt-and-braces alternative).

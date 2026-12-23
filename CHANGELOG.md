@@ -6,13 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Planned
+### Added
 
-- `apps/web`: Svelte 5 + Vite web UI (single validated timecode input,
-  client-side generation in a Web Worker, URL-hash shareable settings, decoded
-  readout and waveform preview) deployed through Workers Builds.
-- Workers Builds connection for branch-based production/preview deployments and
-  final live-demo URL in the README.
+- `apps/web`: Svelte 5 + Vite web UI for generating LTC WAV files in the browser:
+  - Single masked timecode input (`HH:MM:SS:FF`, `;` toggles drop frame) with live validation, dropped-frame detection and normalisation on blur; used for start, duration timecode and end timecode.
+  - Drop-frame checkbox shown only for 29.97 / 59.94 fps; turns off with a notice when leaving those rates; custom rational frame rate controls (1–60 fps).
+  - All audio/signal options: sample rate (presets or custom), bit depth, channels, level slider, waveform, rise time, user bits (hex or SMPTE date with preview), colour frame, DC offset, invert, lead-in/tail, fade.
+  - Presets (PAL 25, NTSC 29.97 DF, 23.976, 24, 30, 50, 59.94 DF, 60, minimal test clip), live validated summary (TC range, frames, duration, WAV size, filename).
+  - Web Worker generation streaming WAV chunks, progress bar and cancel; Blob download plus File System Access streaming “Save to disk…”; waveform preview peaks; round-trip verification panel (skipped for clips > 500 s).
+  - URL-hash configuration (defaults omitted) for shareable links, with fallback notices for invalid values; “Copy link” and “Reset”.
+  - `apps/web/src/lib` unit tests (config, URL hash, timecode mask/validation, peaks, formatting, File System Access helper) bringing the suite to 257 tests at 100% statements/branches/functions/lines across core, worker and web lib.
+  - Headless Chrome smoke test of the production build: generate 29.97 DF rounded clip → download → verified → decoded independently by the interop decoder.
+
+### Fixed
+
+- Web UI typing: mask-inserted colons no longer switch drop-frame off while typing digits into a DF timecode field.
+- CI license check: production dependency closure now comes from `package-lock.json` per workspace (works on npm 10 and npm 11, ignores root dev tooling such as Wrangler's `sharp`, checks the bundled Svelte dependencies); workflow actions upgraded to v7 and publish builds disable package-manager caching.
 
 ## [0.1.1] - 2026-12-23
 

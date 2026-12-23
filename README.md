@@ -30,7 +30,7 @@ npx ltcgen -f 25 -u date --color-frame --frames 250 --verify
 - **Built-in decoder** for round-trip verification (`--verify`, and the web UI's "Verified" readout).
 - **Streaming API**: generate multi-hour files without holding them in memory; the CLI writes WAV directly to disk or stdout (`-o -`).
 - **Zero runtime dependencies**, ESM only, Node.js >= 22 and all modern browsers / Web Workers.
-- **Web UI** (Svelte 5 + Vite) — *in progress in `apps/web`* — will be deployed as a static site on Cloudflare Workers with a per-client rate limiter already in place ([worker/index.ts](worker/index.ts)); settings live in the URL hash so links are shareable with no backend.
+- **Web UI** (`apps/web`, Svelte 5 + Vite) deployed as a static site on Cloudflare Workers with a per-client rate limiter ([worker/index.ts](worker/index.ts)): one validated timecode field, drop-frame toggle only where legal, presets, live summary, waveform preview, round-trip verification readout, streaming “Save to disk…”, and URL-hash links that reproduce the full configuration with no backend.
 
 ---
 
@@ -197,12 +197,35 @@ Full details and edge cases are in [docs/SPEC.md](docs/SPEC.md).
 
 ## Web UI
 
-`apps/web` is a static Svelte 5 + Vite single-page app deployed on Cloudflare Workers (static assets only; see [wrangler.jsonc](wrangler.jsonc)):
+`apps/web` is a static Svelte 5 + Vite single-page app deployed on Cloudflare Workers (static assets + rate-limiting gate; see [wrangler.jsonc](wrangler.jsonc) and [worker/index.ts](worker/index.ts)):
 
-- Generates WAV files entirely in the browser with the same `ltcgen` package published to npm (no server compute, no uploads, no size limit beyond browser memory/disk).
-- One validated timecode field (`01:00:00:00`), drop-frame toggle that appears only for 29.97 / 59.94, all audio and signal options from the library, and presets.
-- Decodes its own output to show a "verified" readout, renders a waveform preview, and keeps the full configuration in the URL hash for shareable links.
-- The Worker in [worker/index.ts](worker/index.ts) fronts the static assets with a per-client rate limit (native Workers Rate Limiting binding, 120 requests / 60 s per IP) and baseline security headers.
+- Generates WAV files entirely in the browser with the same `ltcgen` core published to npm, inside a Web Worker (no server compute, no uploads).
+- **Single masked timecode field** for start, end and duration timecodes: digits group into `HH:MM:SS:FF`, typing `;` switches drop-frame on, a complete `HH:MM:SS:FF` switches it off, frames are validated live (including dropped-frame labels like `00:01:00;00` at 29.97 DF), and Enter/blur normalises the text.
+- **Drop-frame checkbox appears only for 29.97 and 59.94 fps**; leaving those rates or choosing a custom rational rate turns it off with a visible notice. Presets switch DF state and rewrite the separators consistently.
+- All library options are editable: frame rate (including custom rational inputs), duration modes (seconds / frames / timecode / end TC), sample rate, bit depth, channels, level, waveform, rise time, user bits (hex or SMPTE date), colour-frame flag, DC offset, invert, lead-in/tail, fade.
+- Live summary (TC range, frame count, duration, WAV size, filename) validated by the core. Invalid settings show the core's error and disable generation.
+- **Generate & download** collects chunks into a Blob and triggers a download; **Save to disk…** uses the File System Access API to stream chunks straight to a chosen file (shown when supported). Cancel terminates the worker immediately.
+- **Round-trip verification** panel decodes the generated clip in the worker (skipped for clips over ~500 s) and shows frame count and first/last timecode; a canvas waveform preview is drawn from min/max peaks collected during generation.
+- Presets: PAL 25, NTSC 29.97 DF, 23.976, 24, 30, 50, 59.94 DF, 60, and a minimal 1 s test clip.
+
+### URL hash settings
+
+The current configuration is mirrored to the URL hash (defaults omitted), so bookmarks and shared links reproduce the settings. Invalid or unknown values fall back to defaults with an inline notice.
+
+| Key | Meaning | Example |
+| --- | --- | --- |
+| `fps` | Frame rate id or canonical rational | `fps=29.97`, `fps=40/1` |
+| `df` | Drop-frame on (`1`) | `df=1` |
+| `start`, `durtc`, `end` | Timecode digits (`HHMMSSFF`) | `start=01000000` |
+| `dur`, `frames` | Duration in seconds / frames | `dur=0.5`, `frames=250` |
+| `sr`, `bd`, `ch` | Sample rate, bit depth (`16`/`24`/`32`/`32f`), channels | `sr=96000&bd=24&ch=2` |
+| `level`, `dc`, `inv` | Peak dBFS, DC offset, invert (`1`) | `level=-12&inv=1` |
+| `wave`, `rise` | Waveform and rise time (when rounded) | `wave=rounded&rise=0.05` |
+| `lead`, `tail`, `fade` | Padding and fade in seconds / ms | `lead=0.25&fade=2` |
+| `ub`, `date` | User bits: 8 hex digits, or `date` + `YYYY-MM-DD` | `ub=A1B2C3D4`, `ub=date&date=2026-12-23` |
+| `cf` | Colour-frame flag (`1`) | `cf=1` |
+
+Implementation lives in `apps/web/src/lib` (`config.ts` for options/hash/presets, `timecode-input.ts` for the mask and validation, `peaks.ts`, `fs-access.ts`, `format.ts`) with unit tests alongside (part of the 100% coverage target).
 
 ---
 
@@ -210,11 +233,12 @@ Full details and edge cases are in [docs/SPEC.md](docs/SPEC.md).
 
 ```sh
 npm install
-npm run typecheck        # core package + worker
-npm test                 # vitest (185 tests)
+npm run typecheck        # core, web (svelte-check), root worker and web worker
+npm test                 # vitest (257 tests)
 npm run test:coverage    # 100% statements/branches/functions/lines thresholds
-npm run build            # packages/ltcgen -> dist (ESM + d.ts)
-npm run licenses:check   # permissive-license allowlist for prod dependencies
+npm run build            # packages/ltcgen -> dist, apps/web -> apps/web/dist
+npm run dev              # Vite dev server for the web UI (http://localhost:5173)
+npm run licenses:check   # permissive-license allowlist for prod/bundled dependencies
 npm run interop          # optional differential tests vs ltc-tools (if installed)
 ```
 
@@ -222,11 +246,13 @@ Layout:
 
 ```
 packages/ltcgen/   npm package `ltcgen`: core encoder, decoder, WAV writer, CLI
-apps/web/          Svelte 5 + Vite web UI (static, client-side generation)
-worker/            Cloudflare Worker: rate limiter + static asset gate
+apps/web/          Svelte 5 + Vite web UI (static, client-side generation in a Web Worker)
+worker/            Cloudflare Worker: rate limiter + security headers + static asset gate
 scripts/           license check, interop scripts, post-build fixups
 docs/              SPEC.md, DEPLOYMENT.md, INTEROP.md
 ```
+
+The web app imports the core from source (`packages/ltcgen/src`) via a Vite alias, so `npm run build -w @ltcgen/web` works without building `packages/ltcgen` first; `npm run build` at the root builds both. The Svelte UI was smoke-tested in headless Chrome against the production build: preset → typed DF start timecode → rounded 29.97 DF clip → download → `✓ Round-trip verified`, with the downloaded WAV independently decoded by `scripts/interop-decode.mjs`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [docs/INTEROP.md](docs/INTEROP.md) for interoperability testing.
 
@@ -234,7 +260,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [docs/INTEROP.md](docs
 
 ## Deployment
 
-- **Web UI / Worker**: connect the GitHub repository to Cloudflare Workers Builds (`main` → production, other branches → preview builds with PR comments). No manual `wrangler deploy` is required. Step-by-step instructions and the rate-limiter configuration are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Web UI / Worker**: connect the GitHub repository to Cloudflare Workers Builds (`main` → production, other branches → preview builds with PR comments). The build command `npm run build` builds both the `ltcgen` package and `apps/web` into `apps/web/dist`; no manual `wrangler deploy` is required. Step-by-step instructions and the rate-limiter configuration are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `npx wrangler deploy --dry-run` has been verified locally (reads 9 assets from `apps/web/dist`, binds `RATE_LIMITER` 120 requests/60 s and `ASSETS`).
 - **npm**: push a `v*` tag; GitHub Actions publishes `ltcgen` with provenance via npm trusted publishing (OIDC). No long-lived npm token is stored.
 
 ---

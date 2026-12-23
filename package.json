@@ -16,11 +16,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w ltcgen",
+    "build": "npm run build -w ltcgen && npm run build -w @ltcgen/web",
+    "dev": "npm run dev -w @ltcgen/web",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "npm run typecheck -w ltcgen && tsc -p worker/tsconfig.json",
+    "typecheck": "npm run typecheck -w ltcgen && npm run check -w @ltcgen/web && tsc -p worker/tsconfig.json && tsc -p apps/web/src/worker/tsconfig.json",
     "licenses:check": "node scripts/check-licenses.mjs",
     "interop": "bash scripts/interop.sh"
   },

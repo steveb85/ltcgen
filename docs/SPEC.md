@@ -277,3 +277,34 @@ usage errors to exit code 2 and runtime errors to exit code 1.
 - With `-o -`, WAV bytes go to stdout and the human summary goes to stderr
   (unless `--quiet`). A closed pipe (EPIPE) exits cleanly with status 0.
 - `--date` implies `--user-bits date` and conflicts with a hex `--user-bits`.
+
+## 8. Web UI configuration (`apps/web/src/lib`)
+
+- `UiConfig` mirrors every core option plus UI-only duration editing modes
+  (`seconds`, `frames`, `tc`, `end`). `configToOptions` maps it to `LtcOptions`
+  without duplicating validation logic; the duration timecode mode converts the
+  offset timecode to a frame count (must be > 0). `summarizeConfig` runs the
+  core `resolveOptions` + `wavInfo` and returns either preview values (TC
+  range, frames, audio seconds, bytes, filename) or the core error message.
+- `changeRate`, `setDropFrame` and `applyPreset` keep drop frame legal
+  (`dropFrame && rate.dropFrameAllowed`, otherwise off with a notice) and
+  rewrite the frames separator of `start`, `durationTc` and `endTc` to match.
+- `encodeConfigHash` / `decodeConfigHash`: compact URL hash with defaults
+  omitted (`fps`, `df`, `start`, `dur`/`frames`/`durtc`/`end`, `sr`, `bd`, `ch`,
+  `level`, `wave`, `rise` (rounded only), `dc`, `inv`, `lead`, `tail`, `fade`,
+  `ub`/`date`, `cf`). Timecodes use 8 digits (`HHMMSSFF`). Decoding validates
+  every value against the same ranges as the core, falls back to defaults with
+  a notice for invalid entries, gives `end` precedence over `frames` over
+  `durtc` over `dur`, and normalises hex user bits to upper case.
+- `maskTimecodeInput`: groups digits into pairs (`HH:MM:SS:FF`), up to 8
+  digits. `;` anywhere means drop frame on; a complete `HH:MM:SS:FF` string
+  means drop frame off; otherwise the current toggle value is kept (so colons
+  inserted by the mask never switch drop frame off). `validateTimecodeField`
+  requires a complete four-field timecode, applies the resolved drop-frame
+  state and reports the core's parse/dropped-frame messages; zero is rejected
+  unless `allowZero` is set.
+- `PeakCollector` divides the clip into at most `maxBuckets` (default 1200)
+  buckets, tracking min/max per bucket across chunks; trailing unused buckets
+  copy the last used bucket (zero if none).
+- `supportsFileSystemSave` / `pickWritableFile` wrap `showSaveFilePicker`
+  (AbortError → null, unavailable → null, other errors rethrown).
