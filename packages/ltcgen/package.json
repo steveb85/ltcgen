@@ -1,6 +1,6 @@
 {
   "name": "ltcgen",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Generate SMPTE Linear Timecode (LTC) audio and WAV files. Pure TypeScript, zero dependencies, runs in Node and the browser.",
   "keywords": [
     "ltc",

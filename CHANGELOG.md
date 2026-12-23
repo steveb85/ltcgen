@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Live web UI deployed on Cloudflare Workers: **https://ltcgen.sb-consult.workers.dev** (static Svelte 5 build behind the rate-limiting Worker gate; verified end to end including a browser-generated, downloaded and decoded clip and live 429 responses).
@@ -71,6 +73,7 @@ All notable changes to this project are documented here. The format follows
   branch/preview setup), `docs/INTEROP.md`, contributing, code of conduct,
   security policy, third-party notices.
 
-[Unreleased]: https://github.com/steveb85/ltcgen/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/steveb85/ltcgen/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/steveb85/ltcgen/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/steveb85/ltcgen/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/steveb85/ltcgen/releases/tag/v0.1.0
