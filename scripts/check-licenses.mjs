@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // License compliance check for runtime (non-dev) dependencies.
 //
-// - Every workspace package must declare the MIT license.
-// - Every third-party production dependency must use an allowlisted
-//   permissive license.
-// - Dev-only tooling is checked separately by `npm audit` / review and is not
-//   redistributed in the published package or web bundle.
+// Checks, for every workspace package:
+// - Published packages must declare the MIT license and ship a LICENSE file,
+//   and must enable npm provenance.
+// - Every third-party production dependency of each workspace (the published
+//   package and the bundled web app) must use an allowlisted permissive
+//   license. Root-level dev tooling (TypeScript, Vitest, Wrangler, ...) is not
+//   redistributed and is not part of this check.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,7 +31,60 @@ const ALLOWED_LICENSES = new Set([
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-// --- Workspace metadata -----------------------------------------------------
+// Evaluate an SPDX license expression such as "MIT", "(MIT OR Apache-2.0)" or
+// "Apache-2.0 AND LGPL-3.0-or-later AND MIT" against the allowlist.
+export function isAllowedExpression(expression) {
+  let text = expression.trim();
+  // Strip balanced outer parentheses.
+  const stripOuter = (value) => {
+    let result = value.trim();
+    while (result.startsWith('(') && result.endsWith(')')) {
+      let depth = 0;
+      let wraps = true;
+      for (let i = 0; i < result.length; i++) {
+        if (result[i] === '(') depth++;
+        else if (result[i] === ')') depth--;
+        if (depth === 0 && i < result.length - 1) {
+          wraps = false;
+          break;
+        }
+      }
+      if (!wraps) break;
+      result = result.slice(1, -1).trim();
+    }
+    return result;
+  };
+  // Split on a top-level operator (outside parentheses).
+  const splitTop = (value, operator) => {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === '(') depth++;
+      else if (value[i] === ')') depth--;
+      else if (depth === 0 && value.startsWith(operator, i)) {
+        parts.push(value.slice(start, i).trim());
+        i += operator.length - 1;
+        start = i + 1;
+      }
+    }
+    parts.push(value.slice(start).trim());
+    return parts;
+  };
+
+  text = stripOuter(text);
+  if (text === '') return false;
+
+  const orParts = splitTop(text, ' OR ');
+  if (orParts.length > 1) return orParts.some((part) => isAllowedExpression(part));
+  const andParts = splitTop(text, ' AND ');
+  if (andParts.length > 1) return andParts.every((part) => isAllowedExpression(part));
+
+  const withMatch = /^(\S+)\s+WITH\s+\S+$/.exec(text);
+  const license = withMatch ? withMatch[1] : text;
+  return ALLOWED_LICENSES.has(license);
+}
+
 const rootPkg = readJson(join(root, 'package.json'));
 const workspacePackages = [];
 for (const pattern of rootPkg.workspaces ?? []) {
@@ -39,58 +94,48 @@ for (const pattern of rootPkg.workspaces ?? []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const pkgPath = join(dir, entry.name, 'package.json');
-    if (existsSync(pkgPath)) workspacePackages.push({ path: pkgPath, pkg: readJson(pkgPath) });
+    if (existsSync(pkgPath)) workspacePackages.push({ dir: join(dir, entry.name), pkg: readJson(pkgPath) });
   }
 }
 const workspaceNames = new Set(workspacePackages.map((w) => w.pkg.name));
 
 const problems = [];
 if (!existsSync(join(root, 'LICENSE'))) problems.push('missing root LICENSE file');
-for (const { path, pkg } of workspacePackages) {
+
+for (const { dir, pkg } of workspacePackages) {
   if (pkg.private === true) continue;
   if (pkg.license !== 'MIT') problems.push(`${pkg.name}: package license is ${JSON.stringify(pkg.license)}, expected "MIT"`);
   if (pkg.publishConfig?.provenance !== true) problems.push(`${pkg.name}: publishConfig.provenance should be true`);
-  if (!existsSync(join(path, '..', 'LICENSE'))) problems.push(`${pkg.name}: missing LICENSE file next to package.json`);
+  if (!existsSync(join(dir, 'LICENSE'))) problems.push(`${pkg.name}: missing LICENSE file next to package.json`);
 }
 
-// --- Production dependency tree --------------------------------------------
-function lsTree() {
-  const out = execFileSync('npm', ['ls', '--omit=dev', '--all', '--json'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  return JSON.parse(out);
-}
-
-let tree = { dependencies: {} };
-try {
-  tree = lsTree();
-} catch (err) {
-  // npm ls exits non-zero on peer-dependency warnings but still prints JSON.
-  if (typeof err.stdout === 'string' && err.stdout.trim()) {
-    tree = JSON.parse(err.stdout);
-  } else {
+// --- Production dependency trees per workspace ------------------------------
+function lsWorkspaceTree(name) {
+  try {
+    const out = execFileSync('npm', ['ls', '--omit=dev', '--all', '--json', '-w', name], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return JSON.parse(out);
+  } catch (err) {
+    if (typeof err.stdout === 'string' && err.stdout.trim()) return JSON.parse(err.stdout);
     throw err;
   }
 }
 
-const seen = new Map(); // name -> { version, license }
-function walk(deps, trail) {
+const seen = new Map(); // name@version -> license
+function walk(deps) {
   for (const [name, info] of Object.entries(deps ?? {})) {
     if (workspaceNames.has(name)) continue;
-    if (workspaceNames.has(trail)) {
-      // dependencies of a workspace are ours
-    }
     if (!info || typeof info !== 'object') continue;
     const version = info.version ?? 'unknown';
     const key = `${name}@${version}`;
     if (seen.has(key)) continue;
     const pkgPath = join(root, 'node_modules', name, 'package.json');
     if (!existsSync(pkgPath)) {
-      // Could be nested under a parent; npm hoists almost everything, so flag it.
       problems.push(`${key}: cannot locate package.json at ${pkgPath}`);
-      seen.set(key, { version, license: 'UNKNOWN' });
+      seen.set(key, 'UNKNOWN');
       continue;
     }
     const depPkg = readJson(pkgPath);
@@ -98,17 +143,19 @@ function walk(deps, trail) {
     if (!license && Array.isArray(depPkg.licenses)) {
       license = depPkg.licenses.map((l) => l.type ?? l).join(' OR ');
     }
-    if (typeof license !== 'string' || license.trim() === '') {
-      license = 'UNKNOWN';
+    license = typeof license === 'string' && license.trim() !== '' ? license.trim() : 'UNKNOWN';
+    seen.set(key, license);
+    if (!isAllowedExpression(license)) {
+      problems.push(`${key}: license ${JSON.stringify(license)} is not allowed by the permissive allowlist`);
     }
-    seen.set(key, { version, license: license.trim() });
-    if (!ALLOWED_LICENSES.has(license.trim())) {
-      problems.push(`${key}: license ${JSON.stringify(license)} is not in the allowlist`);
-    }
-    walk(info.dependencies, name);
+    walk(info.dependencies);
   }
 }
-walk(tree.dependencies, rootPkg.name);
+
+for (const { pkg } of workspacePackages) {
+  const tree = lsWorkspaceTree(pkg.name);
+  walk(tree.dependencies);
+}
 
 if (problems.length > 0) {
   console.error('License check failed:');
@@ -122,6 +169,6 @@ if (thirdParty.length === 0) {
   console.log('No third-party production dependencies. License check passed.');
 } else {
   console.log(`Production dependencies (${thirdParty.length}):`);
-  for (const [key, info] of thirdParty) console.log(`  - ${key}: ${info.license}`);
+  for (const [key, license] of thirdParty) console.log(`  - ${key}: ${license}`);
   console.log('License check passed.');
 }
